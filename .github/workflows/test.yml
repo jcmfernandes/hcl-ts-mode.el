@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: "read" # actions/checkout reads the repo
+      checks: "write" # mikepenz/action-junit-report publishes a check run
+    strategy:
+      fail-fast: false
+      matrix:
+        # Emacs build is selected in devenv.nix via $EMACS_PKG:
+        #   emacs30 -> 30.2    (current stable)
+        #   emacs31 -> 31.0.90 (pretest; forward-compatibility canary)
+        emacs:
+          - "emacs30"
+          - "emacs31"
+    steps:
+      - uses: "actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0" # v7.0.0
+
+      - uses: "cachix/install-nix-action@8aa03977d8d733052d78f4e008a241fd1dbf36b3" # v31.10.6
+        with:
+          # Avoid GitHub API rate limits when resolving flake inputs.
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      - uses: "cachix/cachix-action@5f2d7c5294214f71b873db4b969586b980625e71" # v17
+        with:
+          # Public cache of prebuilt devenv binaries (read-only, no auth).
+          name: "devenv"
+
+      - name: "Install devenv"
+        run: |
+          nix profile add nixpkgs#devenv
+
+      # Evaluates .envrc, which builds the devenv shell up front so the gate
+      # below starts warm.
+      - uses: "HatsuneMiku3939/direnv-action@5fe57fa0cfa35641b8dcbb724b39b613f32080d7" # v1.3.7
+
+      - name: "Run the CI gate in the devenv shell"
+        env:
+          EMACS_PKG: ${{ matrix.emacs }}
+          # Make ERT emit a JUnit report for the reporter step below.  ERT
+          # names it after the test file it is loaded from, not after this
+          # value, hence the glob in `report_paths'.
+          EMACS_TEST_JUNIT_REPORT: "1"
+        # The same four phases the project's Eldev setup defines, each wrapped
+        # in a GitHub Actions log group so a failure is easy to locate.
+        run: |
+          devenv shell -- bash -euo pipefail -c '
+            echo "::group::Run the ERT test suite" ; eldev -p -TC test --expect 42            ; echo "::endgroup::"
+            echo "::group::Byte-compile"           ; eldev -TC compile --warnings-as-errors   ; echo "::endgroup::"
+            echo "::group::Lint"                   ; eldev -p -TC lint                        ; echo "::endgroup::"
+            echo "::group::Doctor"                 ; eldev -p -TC doctor                      ; echo "::endgroup::"
+          '
+
+      - name: "Publish the ERT test report"
+        # Render the JUnit XML emitted above as a check run with per-test
+        # results and annotations on failures.  `!cancelled()' keeps it
+        # publishing when the suite fails.
+        uses: "mikepenz/action-junit-report@d9f48fc87bc235f7e214acf696ca5abc0a986f16" # v6.4.2
+        if: ${{ !cancelled() }}
+        with:
+          check_name: "test report / ${{ matrix.emacs }}"
+          report_paths: "test/*.xml"
+          # Without this, an empty or missing report parses as "0 failures" and
+          # the check run is published green -- which is exactly what happens
+          # when the gate dies before the suite ever writes the report.
+          require_tests: true
