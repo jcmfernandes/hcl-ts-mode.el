@@ -27,9 +27,8 @@ traversal. In Terraform `aws_instance.web` names a resource, but in plain HCL
 that shape means whatever the consuming tool decides, so those identifiers are
 left unfaced rather than guessed at.
 
-**Terraform.** [`terraform-ts-mode`](https://github.com/jcmfernandes/terraform-ts-mode)
-owns `.tf` and `.tfvars` and drives `terraform-ls`. This mode claims `.hcl`
-only, so the two never compete for a buffer.
+**Terraform.** `.tf` and `.tfvars` belong to a Terraform-specific mode. This
+mode claims `.hcl` only, so the two never compete for a buffer.
 
 **Language server.** There is no general-purpose HCL language server —
 `terraform-ls` understands Terraform, not HCL-at-large — so there is nothing to

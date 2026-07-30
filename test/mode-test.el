@@ -35,8 +35,8 @@
 
 (ert-deftest mode--leaves-terraform-files-alone ()
   "The mode claims no Terraform extension.
-`terraform-ts-mode' owns `.tf' and `.tfvars'; overlapping would make which
-mode wins depend on load order."
+`.tf' and `.tfvars' belong to a Terraform-specific mode; overlapping would
+make which mode wins depend on load order."
   (with-temp-buffer
     (dolist (name '("main.tf" "vars.tfvars"))
       (should-not (eq (assoc-default name auto-mode-alist #'string-match-p)

@@ -31,9 +31,9 @@
 ;; `.terraform.lock.hcl' -- all of which end in `.hcl' and otherwise open in
 ;; `fundamental-mode'.
 ;;
-;; It is deliberately not a Terraform mode.  `terraform-ts-mode' owns `.tf'
-;; and `.tfvars' and drives `terraform-ls'; this mode claims `.hcl' only, so
-;; the two never compete for a buffer.
+;; It is deliberately not a Terraform mode: it claims `.hcl' only and leaves
+;; `.tf' and `.tfvars' to a Terraform-specific mode, so the two never compete
+;; for a buffer.
 ;;
 ;; Font-lock is minimal and syntactic: it highlights what the grammar states
 ;; outright and never infers meaning from the shape of a traversal.  In
