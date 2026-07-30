@@ -316,11 +316,21 @@ block says about itself rather than from a known category."
   (treesit-major-mode-setup))
 
 ;; Grammar source, registered once at load time.  Pinned rather than tracking
-;; the default branch: the parser declares ABI 15, and an unpinned grammar can
-;; move to an ABI the user's Emacs cannot load.
-(add-to-list 'treesit-language-source-alist
-             '(hcl "https://github.com/tree-sitter-grammars/tree-sitter-hcl"
-                   "v1.2.0"))
+;; the default branch: the font-lock and imenu rules above are written against
+;; this grammar's node names, and the parser declares ABI 15, so an unpinned
+;; grammar can also move to an ABI the user's Emacs cannot load.
+;;
+;; The revision has to be a branch or tag rather than the commit it resolves
+;; to: `treesit-install-language-grammar' passes it to `git clone --depth 1
+;; -b', which rejects a bare hash.  v1.2.0 is
+;; fad991865fee927dd1de5e172fb3f08ac674d914.
+;;
+;; Registered only when the user has not registered `hcl' themselves; an entry
+;; added here would otherwise take precedence over theirs.
+(unless (assq 'hcl treesit-language-source-alist)
+  (add-to-list 'treesit-language-source-alist
+               '(hcl "https://github.com/tree-sitter-grammars/tree-sitter-hcl"
+                     "v1.2.0")))
 
 ;; `.hcl' only.  Files that are HCL without saying so -- Nomad's `.nomad', the
 ;; Terraform CLI's `.terraformrc' -- are one `add-to-list' away in user

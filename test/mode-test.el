@@ -50,6 +50,16 @@ mode wins depend on load order."
                    "https://github.com/tree-sitter-grammars/tree-sitter-hcl"))
     (should (equal (nth 2 entry) "v1.2.0"))))
 
+(ert-deftest mode--defers-to-a-user-registered-grammar-source ()
+  "Loading the mode leaves a user's own `hcl' recipe alone.
+`add-to-list' pushes to the front and grammar lookup takes the first match,
+so registering unconditionally would silently override user config."
+  (let ((treesit-language-source-alist
+         '((hcl "https://example.invalid/fork" "my-revision"))))
+    (load "hcl-ts-mode" nil t)
+    (should (equal (assq 'hcl treesit-language-source-alist)
+                   '(hcl "https://example.invalid/fork" "my-revision")))))
+
 (ert-deftest mode--derives-from-prog-mode ()
   "The mode is a `prog-mode', so `prog-mode-hook' setups apply."
   (with-hcl-temp-buffer
