@@ -272,7 +272,14 @@ block says about itself rather than from a known category."
   ;; The grammar source is registered at load time (end of this file), so by
   ;; the time the mode runs, `treesit-install-language-grammar' knows where to
   ;; fetch it from.
-  (unless (treesit-ready-p 'hcl)
+  ;;
+  ;; The ready check is quiet because a missing grammar is the expected state
+  ;; on first use, and it is about to be fixed: left to warn, it greets anyone
+  ;; opening their first .hcl file with a wall of "cannot open shared object
+  ;; file" lines, one per name treesit probed, immediately before installing
+  ;; the grammar successfully.  A genuine failure still reports itself, from
+  ;; the install below.
+  (unless (treesit-ready-p 'hcl t)
     (treesit-install-language-grammar 'hcl))
   (treesit-parser-create 'hcl)
 
