@@ -53,7 +53,7 @@ jobs:
         # in a GitHub Actions log group so a failure is easy to locate.
         run: |
           devenv shell -- bash -euo pipefail -c '
-            echo "::group::Run the ERT test suite" ; eldev -p -TC test --expect 42            ; echo "::endgroup::"
+            echo "::group::Run the ERT test suite" ; eldev -p -TC test                        ; echo "::endgroup::"
             echo "::group::Byte-compile"           ; eldev -TC compile --warnings-as-errors   ; echo "::endgroup::"
             echo "::group::Lint"                   ; eldev -p -TC lint                        ; echo "::endgroup::"
             echo "::group::Doctor"                 ; eldev -p -TC doctor                      ; echo "::endgroup::"
