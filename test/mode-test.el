@@ -28,6 +28,7 @@
 (require 'ert)
 (require 'helper-test)
 (require 'hcl-ts-mode)
+(require 'cl-lib)
 
 (ert-deftest mode--claims-hcl-files ()
   "`.hcl' files open in `hcl-ts-mode'."
@@ -99,6 +100,23 @@ innermost one containing point."
     "job \"web\" {\n  count = 3\n}\n"
     (forward-cursor-on "count")
     (should (equal (treesit-defun-name (treesit-defun-at-point)) "job.web"))))
+
+(ert-deftest mode--survives-an-unavailable-grammar ()
+  "A grammar that cannot be had leaves a usable buffer rather than an error.
+`treesit-install-language-grammar' reports a failed install as a warning and
+returns normally, so without a check the mode would reach
+`treesit-parser-create' and signal `treesit-load-language-error' at anyone
+offline or without a C compiler."
+  (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+            ((symbol-function 'treesit-install-language-grammar) #'ignore))
+    (with-temp-buffer
+      (insert "job \"web\" {\n  count = 3\n}\n")
+      (hcl-ts-mode)                     ; must not signal
+      (should (derived-mode-p 'prog-mode))
+      ;; The settings that do not need a parser still apply ...
+      (should (equal comment-start "#"))
+      ;; ... and the ones that do were skipped.
+      (should-not (treesit-parser-list)))))
 
 (provide 'mode-test)
 ;;; mode-test.el ends here

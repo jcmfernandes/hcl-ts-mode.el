@@ -273,47 +273,57 @@ block says about itself rather than from a known category."
   ;; the time the mode runs, `treesit-install-language-grammar' knows where to
   ;; fetch it from.
   ;;
-  ;; The ready check is quiet because a missing grammar is the expected state
-  ;; on first use, and it is about to be fixed: left to warn, it greets anyone
+  ;; This probe is quiet because a missing grammar is the expected state on
+  ;; first use, and it is about to be fixed: left to warn, it greets anyone
   ;; opening their first .hcl file with a wall of "cannot open shared object
   ;; file" lines, one per name treesit probed, immediately before installing
-  ;; the grammar successfully.  A genuine failure still reports itself, from
-  ;; the install below.
+  ;; the grammar successfully.
   (unless (treesit-ready-p 'hcl t)
     (treesit-install-language-grammar 'hcl))
-  (treesit-parser-create 'hcl)
 
+  ;; Settings that stand on their own, so the buffer keeps comments, electric
+  ;; pairs and outlines even when the grammar could not be had.
   (setq-local comment-start "#"
               comment-end ""
               comment-use-syntax t
               comment-start-skip "\\(?:#+\\|//+\\|/\\*+\\)\\s *"
               electric-indent-chars (append "{}[]()" electric-indent-chars)
-              treesit-simple-indent-rules hcl-ts--indent-rules
               ;; Unlike Terraform's, this cannot enumerate block keywords --
               ;; any identifier can open a block -- so it matches the shape of
               ;; a block header instead.
               outline-regexp "[ \t]*[[:alpha:]_][[:alnum:]_-]*\\(?:[ \t]+\"[^\"]*\"\\)*[ \t]*{")
 
-  ;; Navigation treats every block as a defun, nested ones included:
-  ;; `treesit-defun-prefer-top-level' is left nil because a nested block is a
-  ;; real unit in HCL (a Nomad `task', a Packer `provisioner'), so
-  ;; `beginning-of-defun' should stop at the innermost one.
-  (setq-local treesit-defun-type-regexp "\\`block\\'"
-              treesit-defun-name-function #'hcl-ts--block-name)
+  ;; Everything below needs a parser.  `treesit-install-language-grammar'
+  ;; reports a failed install as a warning and returns normally, so without
+  ;; this guard the next form would signal `treesit-load-language-error' at
+  ;; anyone who is offline or lacks a C compiler -- where Emacs's own ts modes
+  ;; fall back to their non-tree-sitter parent.  This second probe is loud: by
+  ;; now a missing grammar is a genuine failure, and worth reporting.
+  (when (treesit-ready-p 'hcl)
+    (treesit-parser-create 'hcl)
 
-  ;; Imenu indexes every block for the same reason, and because
-  ;; `treesit-simple-imenu-settings' builds its index from a sparse tree,
-  ;; source nesting becomes menu nesting for free.
-  (setq-local treesit-font-lock-settings hcl-ts--font-lock-rules
-              treesit-font-lock-feature-list
-              '((comments)
-                (keywords strings numbers constants attributes labels)
-                (functions objects brackets delimiters operators)
-                ())
-              treesit-simple-imenu-settings
-              `((nil "\\`block\\'" nil ,#'hcl-ts--block-name)))
+    (setq-local treesit-simple-indent-rules hcl-ts--indent-rules)
 
-  (treesit-major-mode-setup))
+    ;; Navigation treats every block as a defun, nested ones included:
+    ;; `treesit-defun-prefer-top-level' is left nil because a nested block is a
+    ;; real unit in HCL (a Nomad `task', a Packer `provisioner'), so
+    ;; `beginning-of-defun' should stop at the innermost one.
+    (setq-local treesit-defun-type-regexp "\\`block\\'"
+                treesit-defun-name-function #'hcl-ts--block-name)
+
+    ;; Imenu indexes every block for the same reason, and because
+    ;; `treesit-simple-imenu-settings' builds its index from a sparse tree,
+    ;; source nesting becomes menu nesting for free.
+    (setq-local treesit-font-lock-settings hcl-ts--font-lock-rules
+                treesit-font-lock-feature-list
+                '((comments)
+                  (keywords strings numbers constants attributes labels)
+                  (functions objects brackets delimiters operators)
+                  ())
+                treesit-simple-imenu-settings
+                `((nil "\\`block\\'" nil ,#'hcl-ts--block-name)))
+
+    (treesit-major-mode-setup)))
 
 ;; Grammar source, registered once at load time.  Pinned rather than tracking
 ;; the default branch: the font-lock and imenu rules above are written against
